@@ -1,7 +1,0 @@
-
-streamlit
-pymupdf
-google-genai
-python-dotenv
-pandas
-pytest

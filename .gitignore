@@ -4,3 +4,8 @@
 __pycache__/
 .pytest_cache/
 *.py[cod]
+.tmp_ocr/
+output/
+data/uploads/
+data/records.json
+data/samples/*

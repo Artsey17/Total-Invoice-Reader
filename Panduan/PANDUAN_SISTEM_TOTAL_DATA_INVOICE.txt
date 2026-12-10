@@ -1,0 +1,164 @@
+================================================================================
+PANDUAN LENGKAP & MUDAH DIPAHAMI: SISTEM "TOTAL INVOICE READER"
+100% Lokal di Laptop (Tanpa API, Tanpa Cloud, Tanpa GPU) — Untuk Pemula Python
+================================================================================
+
+1. APAKAH SISTEM INI BENAR-BENAR TANPA API DAN RINGAN DI LAPTOP?
+--------------------------------------------------------------------------------
+YA, 100% BENAR!
+Sistem "Total Invoice Reader" TIDAK memakai API berbayar, TIDAK memakai AI/LLM
+cloud (seperti Gemini/OpenAI), TIDAK butuh API key, TIDAK butuh GPU, dan TIDAK
+butuh koneksi internet saat membaca struk, PDF, atau gambar.
+
+Kenapa bisa ringan di laptop biasa?
+  - Membaca PDF teks (`pymupdf`) hanya butuh hitungan milidetik di CPU.
+  - Membaca gambar (`Tesseract OCR`) jalan murni di CPU lokal dan diproses
+    satu per satu (berurutan) dengan batas ukuran gambar & batas waktu
+    (timeout 30 detik) supaya RAM dan CPU tidak pernah penuh.
+  - Klasifikasi dokumen & pengambilan angka memakai aturan Python + Regex
+    (deterministik, instan, tanpa model AI besar).
+  - Penyimpanan memakai file teks ringan JSON (`data/records.json`) dan
+    laporan Excel `.xlsx` (`openpyxl`), tanpa perlu install database server.
+
+
+2. APA SAJA DATA DUNIA NYATA YANG DIEKSTRAK SISTEM INI?
+--------------------------------------------------------------------------------
+Sistem ini dirancang khusus untuk kebutuhan pencatatan belanja & keuangan nyata:
+  1) Tempat / Nama Toko (`merchant_name`)   : misal "APOTEK EMBUN"
+  2) Tanggal Transaksi (`transaction_date`) : misal "10/12/2026" atau "28 April 2026"
+  3) Metode Pembayaran (`payment_method`)   : pilihan standar:
+       - QRIS
+       - TUNAI
+       - TRANSFER BANK
+       - LAINNYA
+  4) Isi Barang (`items` / `items_summary`) : daftar barang yang dibeli pada
+       struk (di JSON berupa array/daftar, di Excel digabung rapi dalam 1 sel,
+       di Web App bisa diedit 1 barang per baris).
+  5) Total Uang (`total_idr` & `spend_idr`) : nominal akhir pembelanjaan yang
+       valid (tidak bingung dengan Subtotal atau PPN).
+
+Selain struk belanja (`INVOICE`), sistem juga sudah mendukung:
+  - `PAYMENT_RECEIPT` : bukti transfer / QRIS ("Rincian Transaksi" + "ID Transaksi")
+                        -> menyimpan nominal minus ke `amount_idr` (mis. `-55000`),
+                        dan otomatis dihitung sebagai pengeluaran `55000` di
+                        kolom `spend_idr` untuk Dashboard Pembelanjaan.
+  - `BANK_STATEMENT`  : rekening koran multi-halaman (Saldo Awal, Pemasukan,
+                        Pengeluaran, Saldo Akhir — diverifikasi secara matematis).
+  - `PAYMENT_TABLE`   : screenshot tabel pembayaran rutin berwarna (memisahkan
+                        total `Belum Lunas` dan `Lunas`).
+  - `LETTER`          : surat resmi (boleh `OK` tanpa nominal uang).
+
+
+3. CARA KERJA METODE SISTEM DARI AWAL SAMPAI DASHBOARD & EXCEL
+--------------------------------------------------------------------------------
+Alur Web App ("Total Invoice Reader" di `http://localhost:8501`):
+
+  [1. Upload File di Browser (JPG, PNG, WEBP, BMP, TIFF, atau PDF)]
+        |
+        v
+  [2. Arsip Lokal Aman]
+      File disalin ke `data/uploads/` dengan nama unik (tanggal + jam) supaya
+      file asli tidak pernah berubah dan link "Buka File" di Excel selalu aktif.
+        |
+        v
+  [3. Mesin Baca Offline (CPU Laptop)]
+      - PDF    : `pymupdf` membaca kata per halaman berdasarkan koordinat (x, y)
+                 agar kolom kiri & kanan tetap sejajar. Halaman scan (tanpa teks)
+                 dirender sementara ke PNG lalu dikirim ke Tesseract OCR.
+      - Gambar : Format WEBP/BMP/TIFF diubah sementara ke PNG oleh Pillow (`PIL`),
+                 lalu dibaca oleh `tesseract.exe`. Untuk screenshot tabel
+                 berwarna, garis tabel & warna latar dibersihkan lalu diperbesar
+                 3x sebelum dibaca Tesseract TSV agar baris tetap rapi.
+        |
+        v
+  [4. Ekstraksi Otomatis (`services/classifier.py`)]
+      Teks masuk ke aturan Python/Regex untuk mengisi otomatis:
+      Tempat/Toko, Tanggal, Metode Pembayaran (QRIS / TUNAI / TRANSFER BANK),
+      Daftar Barang, dan Total Uang.
+        |
+        v
+  [5. Review & Edit di Layar ("Human-in-the-Loop")]
+      Kiri : preview gambar struk asli.
+      Kanan: form yang sudah terisi otomatis -> kamu bisa cek, ganti metode
+             bayar (QRIS / TUNAI / TRANSFER BANK), atau rapikan typo OCR di
+             daftar barang sebelum menekan tombol Simpan.
+        |
+        v
+  [6. Simpan JSON + Ekspor Excel 2 Sheet + Update Dashboard Web]
+      - Tersimpan permanen ke `data/records.json`.
+      - Otomatis menulis `output/total_data_invoice.xlsx` berisi 2 sheet:
+          * Sheet 1 (`Total Data Invoice`): seluruh transaksi + kolom `spend_idr`
+            + hyperlink `Buka File` ke gambar asli.
+          * Sheet 2 (`Ringkasan Dashboard`): rumus otomatis Excel (`COUNTIF`,
+            `SUMIF`, `SUM`) untuk total QRIS, TUNAI, TRANSFER BANK, LAINNYA,
+            dan TOTAL KESELURUHAN.
+      - Tab 3 (`Dashboard Pembelanjaan`) di Web App langsung menghitung ulang
+        KPI total pembelanjaan, grafik per metode pembayaran, dan grafik per
+        toko dari seluruh data yang sudah terekam.
+
+
+4. REQUIREMENTS (YANG DIBUTUHKAN UNTUK JALAN DI LAPTOP WINDOWS)
+--------------------------------------------------------------------------------
+A. Program Sistem (hanya 1 program gratis & offline):
+  - Tesseract OCR (`tesseract.exe`)
+    Cara install: `winget install --id UB-Mannheim.TesseractOCR -e`
+
+B. Library Python di `requirements.txt` (cukup `pip install -r requirements.txt`):
+  1. `streamlit` -> membuat Web App lokal di `http://localhost:8501`
+  2. `pymupdf`   -> baca teks PDF berbasis koordinat & render halaman scan
+  3. `Pillow`    -> cek gambar, konversi WEBP/BMP/TIFF, & bersihkan tabel berwarna
+  4. `openpyxl`  -> membuat Excel `.xlsx` 2 sheet (rumus dashboard + hyperlink)
+  5. `pandas`    -> menampilkan tabel rekap & grafik di Web App
+  6. `pytest`    -> menjalankan 18 tes otomatis untuk menjaga kualitas kode
+
+  Catatan: TIDAK perlu `google-genai`, TIDAK perlu API key, TIDAK perlu internet.
+
+C. Library Bawaan Python (Standard Library — sudah tersedia otomatis):
+  - `pathlib`, `re`, `subprocess`, `json`, `csv`, `zipfile`, `xml.etree.ElementTree`
+
+
+5. KENAPA SETIAP FILE PYTHON DI PROYEK INI HARUS ADA?
+--------------------------------------------------------------------------------
+Setiap file punya 1 tanggung jawab jelas ("Separation of Concerns"):
+  - `app.py`                     : Tampilan Web App 3 tab (Upload/Review,
+                                   Data/Excel, Dashboard Pembelanjaan).
+  - `cli.py`                     : Mode terminal untuk proses batch cepat &
+                                   cek OCR (`--check-ocr`).
+  - `services/models.py`         : Cetakan struktur data (`dataclass`) standar.
+  - `services/input_validator.py`: Validasi keamanan path, ekstensi, & symlink.
+  - `services/ocr_engine.py`     : Mesin Tesseract lokal & preprocessing tabel.
+  - `services/pdf_reader.py`     : Pembaca PDF berbasis koordinat & fallback OCR.
+  - `services/classifier.py`     : Otak ekstraksi jenis dokumen, toko, tanggal,
+                                   metode bayar, isi barang, dan nominal Rupiah.
+  - `services/excel_writer.py`   : Penulis/pembaca `.xlsx` murni untuk mode CLI.
+  - `services/web_store.py`      : Arsip upload, penyimpanan `records.json`,
+                                   perhitungan ringkasan dashboard, & ekspor
+                                   Excel 2 sheet dengan hyperlink "Buka File".
+  - `tests/test_local_ocr_mvp.py`: 19 tes otomatis (pytest), termasuk anti-duplikat
+                                   SHA-256 dan ekspor Excel 2 sheet.
+
+
+6. KENAPA ADA JSON (`data/records.json`) PADAHAL AKHIRNYA JADI EXCEL?
+--------------------------------------------------------------------------------
+  - **JSON (`data/records.json`)** adalah database ringan lokal yang mudah
+    dibaca, ditambah, dan dihapus barisnya oleh Python tanpa risiko file rusak.
+    JSON juga bisa menyimpan daftar barang sebagai array (`["Barang A", "Barang B"]`).
+  - **Excel (`output/total_data_invoice.xlsx`)** adalah laporan akhir siap buka
+    & siap kirim ke Google Drive, lengkap dengan 2 sheet (Detail + Ringkasan
+    Dashboard berumus Excel) dan link "Buka File".
+  - Setiap kali data di Web App ditambah atau dihapus, Excel selalu dibuat ulang
+    secara bersih dari JSON sehingga tidak pernah tidak sinkron.
+
+
+7. PEMBAGIAN PERAN: LAPTOP vs GITHUB (PRIVASI AMAN)
+--------------------------------------------------------------------------------
+  - Laptop       : Menjalankan OCR offline, menyimpan arsip `data/uploads/`,
+                   `data/records.json`, dan `output/total_data_invoice.xlsx`.
+  - GitHub       : Hanya menyimpan KODE program & 3 file contoh buatan di
+                   `data/samples/`. Seluruh dokumen pribadi, `.env`, `.venv/`,
+                   `data/uploads/`, `data/records.json`, dan `output/` otomatis
+                   diblokir oleh `.gitignore`.
+  - Rencana v2   : Setiap pengguna nanti bisa login ke Google Drive mereka
+                   masing-masing (OAuth 2.0) untuk mencadangkan rekap Excel
+                   secara mandiri.
+================================================================================
