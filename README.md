@@ -19,6 +19,8 @@ Menghitung otomatis total pembelanjaan keseluruhan, rincian per metode pembayara
 
 ![Tab 3 - Dashboard Pembelanjaan](assets/screenshots/03_dashboard_pembelanjaan.jpg)
 
+![Tab 3 - Grafik & Tabel Rekap Metode Pembayaran](assets/screenshots/04_dashboard_charts_rekap.png)
+
 ## Fitur Utama
 - **Offline CPU OCR & PDF Reader:** Membaca teks PDF berbasis koordinat (`pymupdf`), merender halaman PDF scan ke 300 DPI + OCR lokal (`Tesseract`), dan membersihkan gambar tabel berwarna (`Pillow` + Tesseract TSV).
 - **Ekstraksi Data Dunia Nyata:** Mendeteksi otomatis **Nama Toko (`merchant_name`)**, **Tanggal (`transaction_date`)**, **Metode Pembayaran (`QRIS`, `TUNAI`, `TRANSFER BANK`, `LAINNYA`)**, **Isi Barang (`items`)**, dan **Total Uang (`total_idr` / `spend_idr`)**.
