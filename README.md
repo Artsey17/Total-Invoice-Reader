@@ -1,6 +1,23 @@
-# Total Invoice Reader 
+# Total Invoice Reader
 
 Aplikasi **pakai pemrosesan lokal & offline** (Windows Python CLI + Web App **Streamlit**) untuk membaca struk pembelian, invoice, bukti transfer/QRIS, rekening koran, surat, dan tabel pembayaran tanpa GPU, tanpa LLM/API key, dan tanpa layanan cloud.
+
+## Tampilan Aplikasi (Screenshots)
+
+### 1. Upload & Review Dokumen (OCR Lokal Offline)
+Pengguna cukup mengunggah gambar struk/PDF (`JPG`, `PNG`, `WEBP`, `BMP`, `TIFF`, atau `PDF`). Sidebar kiri otomatis memastikan mesin Tesseract OCR lokal siap bekerja secara offline.
+
+![Tab 1 - Upload & Review Dokumen](assets/screenshots/01_upload_review.png)
+
+### 2. Rekap Data Tersimpan & Ekspor Excel / JSON
+Seluruh transaksi yang sudah dicek tersimpan di `data/records.json` dan bisa langsung diunduh sebagai Excel 2-sheet (`total_data_invoice.xlsx` dengan link `Buka File`) maupun JSON.
+
+![Tab 2 - Data Tersimpan & Excel](assets/screenshots/02_data_excel.jpg)
+
+### 3. Dashboard Total Pembelanjaan
+Menghitung otomatis total pembelanjaan keseluruhan, rincian per metode pembayaran (**QRIS**, **TUNAI**, **TRANSFER BANK**), serta grafik perbandingan per metode dan per toko.
+
+![Tab 3 - Dashboard Pembelanjaan](assets/screenshots/03_dashboard_pembelanjaan.jpg)
 
 ## Fitur Utama
 - **Offline CPU OCR & PDF Reader:** Membaca teks PDF berbasis koordinat (`pymupdf`), merender halaman PDF scan ke 300 DPI + OCR lokal (`Tesseract`), dan membersihkan gambar tabel berwarna (`Pillow` + Tesseract TSV).
